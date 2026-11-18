@@ -1,0 +1,83 @@
+/* Estilos móvil primero (RNF-07). Texto grande y botones fáciles de tocar. */
+:root {
+  --verde: #0f5c4d;
+  --verde-claro: #e3f2ee;
+  --amarillo: #a86b00;
+  --amarillo-claro: #fff4d6;
+  --rojo: #b3261e;
+  --rojo-claro: #fde7e5;
+  --texto: #1d2321;
+  --sutil: #5c6663;
+  --borde: #d6dcda;
+  --fondo: #f6f8f7;
+  --tarjeta: #ffffff;
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  font-size: 17px;
+  line-height: 1.45;
+  color: var(--texto);
+  background: var(--fondo);
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+h1 { font-size: 1.6rem; margin: 0 0 .25rem; }
+h2 { font-size: 1.2rem; margin: 1.25rem 0 .5rem; }
+h3 { font-size: 1.05rem; margin: 0 0 .4rem; }
+a { color: var(--verde); }
+
+.app { min-height: 100dvh; display: flex; flex-direction: column; }
+.barra-superior { background: var(--verde); color: #fff; font-weight: 700; padding: .8rem 1rem; position: sticky; top: 0; z-index: 2; }
+.contenido { flex: 1; width: 100%; max-width: 720px; margin: 0 auto; padding: 1rem 1rem 6rem; }
+.nav-inferior { position: fixed; bottom: 0; left: 0; right: 0; display: flex; background: #fff; border-top: 1px solid var(--borde); z-index: 2; }
+.nav-inferior a { flex: 1; display: flex; flex-direction: column; align-items: center; padding: .45rem 0 .6rem; font-size: .75rem; color: var(--sutil); text-decoration: none; }
+.nav-inferior a span { font-size: 1.35rem; }
+.nav-inferior a.active { color: var(--verde); font-weight: 700; }
+
+.pantalla-centrada { max-width: 440px; margin: 0 auto; padding: 2rem 1rem; }
+.tarjeta { background: var(--tarjeta); border: 1px solid var(--borde); border-radius: 12px; padding: 1rem; margin: .75rem 0; }
+fieldset.tarjeta legend { font-weight: 700; padding: 0 .3rem; }
+.fila { display: flex; gap: .5rem; flex-wrap: wrap; align-items: center; }
+.fila-entre { display: flex; justify-content: space-between; gap: .75rem; align-items: flex-start; }
+.sutil { color: var(--sutil); font-size: .9rem; }
+.detalle { margin: .5rem 0; }
+
+label { display: block; margin: .6rem 0; font-weight: 600; font-size: .95rem; }
+input, select { display: block; width: 100%; margin-top: .25rem; padding: .7rem; font-size: 1rem; border: 1px solid var(--borde); border-radius: 8px; background: #fff; }
+.fila input { flex: 1; min-width: 0; }
+label.casilla { display: flex; gap: .6rem; align-items: flex-start; font-weight: 400; }
+label.casilla input { width: auto; margin-top: .3rem; }
+
+button, .boton { display: inline-flex; justify-content: center; align-items: center; gap: .4rem; min-height: 44px; padding: .6rem 1rem; font-size: 1rem; font-weight: 600; border-radius: 10px; border: 1px solid var(--borde); background: #fff; color: var(--texto); cursor: pointer; text-decoration: none; }
+.primario { background: var(--verde); border-color: var(--verde); color: #fff; }
+.peligro { color: var(--rojo); }
+.ancho { width: 100%; margin: .75rem 0; }
+.enlace { background: none; border: none; text-decoration: underline; padding: .5rem 0; min-height: auto; display: block; margin: .5rem auto 0; }
+button:disabled, .deshabilitado { opacity: .55; cursor: not-allowed; }
+.opcion { display: block; width: 100%; text-align: left; margin: .3rem 0; font-weight: 400; }
+
+.pestanas { display: flex; margin: 1rem 0 0; }
+.pestanas button { flex: 1; border-radius: 0; }
+.pestanas button[aria-selected='true'] { background: var(--verde-claro); border-color: var(--verde); color: var(--verde); }
+
+.semaforo { display: inline-flex; align-items: center; gap: .35rem; font-size: .8rem; font-weight: 700; padding: .2rem .55rem; border-radius: 999px; white-space: nowrap; }
+.semaforo .punto { width: .65rem; height: .65rem; border-radius: 50%; background: currentColor; }
+.semaforo-verde { background: var(--verde-claro); color: var(--verde); }
+.semaforo-amarillo { background: var(--amarillo-claro); color: var(--amarillo); }
+.semaforo-rojo { background: var(--rojo-claro); color: var(--rojo); }
+
+.aviso { background: var(--amarillo-claro); border-left: 4px solid var(--amarillo); padding: .7rem .9rem; border-radius: 8px; font-size: .92rem; }
+.advertencia { background: var(--amarillo-claro); padding: .6rem .8rem; border-radius: 8px; font-size: .92rem; }
+.error { background: var(--rojo-claro); color: var(--rojo); padding: .6rem .8rem; border-radius: 8px; }
+.exito { color: var(--verde); font-weight: 600; }
+.alerta { border-left: 5px solid var(--rojo); }
+blockquote { margin: .5rem 0; padding: .5rem .8rem; background: var(--fondo); border-left: 3px solid var(--borde); }
+.caja-aviso { background: var(--fondo); border-radius: 8px; padding: .5rem .9rem; font-size: .92rem; }
+.caja-aviso ul { padding-left: 1.1rem; margin: .3rem 0; }
+
+/* Pantalla de cotejo (RF-06): imagen arriba en celular, lado a lado en pantallas anchas */
+.cotejo { display: grid; gap: 1rem; }
+.imagen-receta { width: 100%; max-height: 50vh; object-fit: contain; background: #000; border-radius: 10px; position: sticky; top: 3.2rem; }
+@media (min-width: 760px) {
+  .contenido { max-width: 1100px; }
+  .cotejo { grid-template-columns: 1fr 1fr; align-items: start; }
+  .imagen-receta { max-height: 80vh; }
+}

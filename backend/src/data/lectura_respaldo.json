@@ -1,0 +1,41 @@
+{
+  "_aviso": "Lectura de respaldo estructurada (RNF-06). Se devuelve si Gemini falla, si hay latencia excesiva o si no hay API key disponible en el entorno local, permitiendo que las pruebas y la simulación del prototipo continúen sin interrupciones.",
+  "medicamentos": [
+    {
+      "medicamento": "Glucophage",
+      "nombre": "Glucophage",
+      "principio_activo_inferido": "Metformina",
+      "concentracion": "850 mg",
+      "forma_farmaceutica": "Tabletas",
+      "dosis": "1 tableta",
+      "frecuencia": "cada 12 horas",
+      "duracion": "continuo",
+      "confianza_lectura": "alta",
+      "legibilidad": "alta"
+    },
+    {
+      "medicamento": "Amoxiclav",
+      "nombre": "Amoxiclav",
+      "principio_activo_inferido": "Amoxicilina / Ácido clavulánico",
+      "concentracion": "875 mg / 125 mg",
+      "forma_farmaceutica": "Tabletas",
+      "dosis": "1 tableta",
+      "frecuencia": "cada 12 horas",
+      "duracion": "7 días",
+      "confianza_lectura": "alta",
+      "legibilidad": "alta"
+    },
+    {
+      "medicamento": "Buscapina Compositum",
+      "nombre": "Buscapina Compositum",
+      "principio_activo_inferido": "Butilhioscina / Metamizol sódico",
+      "concentracion": "10 mg / 250 mg",
+      "forma_farmaceutica": "Grageas",
+      "dosis": "1 gragea",
+      "frecuencia": "cada 8 horas",
+      "duracion": "3 días",
+      "confianza_lectura": "media",
+      "legibilidad": "media"
+    }
+  ]
+}

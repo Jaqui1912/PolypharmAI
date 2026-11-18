@@ -1,0 +1,28 @@
+{
+  "name": "polypharmai-backend",
+  "version": "0.1.0",
+  "description": "API REST de PolyPharmAI (Node.js + Express)",
+  "type": "module",
+  "main": "src/server.js",
+  "scripts": {
+    "dev": "node --watch --watch-path=src src/server.js",
+    "start": "node src/server.js",
+    "test": "node --test",
+    "verificar": "node scripts/verificar-conexion.js",
+    "db:cargar-catalogo": "node scripts/cargar-catalogo-db.js",
+    "validar:datos": "node scripts/validar-datos.js",
+    "limpiar:imagenes": "node scripts/limpiar-imagenes.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@google/genai": "^3.0.0",
+    "@supabase/supabase-js": "^2.119.0",
+    "cors": "^2.8.6",
+    "dotenv": "^18.0.9",
+    "express": "^5.3.0",
+    "multer": "^2.5.0",
+    "pdfkit": "^0.20.2"
+  }
+}

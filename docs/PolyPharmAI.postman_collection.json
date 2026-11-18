@@ -1,0 +1,296 @@
+{
+  "info": {
+    "name": "PolyPharmAI API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Pon en la variable token el access_token de Supabase (en el navegador: DevTools > Application > Local Storage > sb-...-auth-token)."
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3001"
+    },
+    {
+      "key": "token",
+      "value": "simulacion"
+    },
+    {
+      "key": "medicamentoId",
+      "value": ""
+    },
+    {
+      "key": "recordatorioId",
+      "value": ""
+    },
+    {
+      "key": "lecturaId",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Salud",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/salud",
+        "auth": {
+          "type": "noauth"
+        }
+      }
+    },
+    {
+      "name": "Extraer con Gemini Flash (Fase 2 - Tarea 3)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/recetas/extraer",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"imagen_base64\": \"\"\n}"
+        }
+      }
+    },
+    {
+      "name": "Normalizar en Catálogo COFEPRIS (Fase 2 - Tarea 4)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/catalogo/normalizar",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"medicamentos\": [\n    {\n      \"medicamento\": \"Amoxiclav\",\n      \"concentracion\": \"875 mg / 125 mg\",\n      \"dosis\": \"1 tableta\",\n      \"frecuencia\": \"cada 12 horas\",\n      \"confianza_lectura\": \"alta\"\n    },\n    {\n      \"medicamento\": \"Glucophage XR\",\n      \"concentracion\": \"850 mg\",\n      \"confianza_lectura\": \"alta\"\n    },\n    {\n      \"medicamento\": \"Jarabe No Identificado 500mg\",\n      \"confianza_lectura\": \"baja\"\n    }\n  ]\n}"
+        }
+      }
+    },
+    {
+      "name": "Conciliación Directa - Simulación (Fase 2 - Tarea 5)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/conciliacion",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"base\": [\n    {\n      \"nombre\": \"Glucophage\",\n      \"denominacion_generica\": \"Metformina\",\n      \"principios_activos\": [\"metformina\"]\n    },\n    {\n      \"nombre\": \"Coumadin\",\n      \"denominacion_generica\": \"Warfarina\",\n      \"principios_activos\": [\"warfarina\"]\n    }\n  ],\n  \"temporales\": [\n    {\n      \"nombre\": \"Dabex XR\",\n      \"denominacion_generica\": \"Metformina LP\",\n      \"principios_activos\": [\"metformina\"]\n    },\n    {\n      \"nombre\": \"Advil\",\n      \"denominacion_generica\": \"Ibuprofeno\",\n      \"principios_activos\": [\"ibuprofeno\"]\n    }\n  ]\n}"
+        }
+      }
+    },
+    {
+      "name": "Registro (RF-01)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/auth/registro",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"nombre\": \"Ana Prueba\",\n  \"consentimiento\": true\n}"
+        }
+      }
+    },
+    {
+      "name": "Ver perfil (RF-02)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/perfil"
+      }
+    },
+    {
+      "name": "Actualizar condiciones (RF-02)",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/perfil",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"condiciones\": [\n    \"Diabetes tipo 2\",\n    \"Hipertensión arterial\"\n  ]\n}"
+        }
+      }
+    },
+    {
+      "name": "Leer receta (RF-03 a RF-05)",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": "{{baseUrl}}/api/recetas/leer",
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            {
+              "key": "imagen",
+              "type": "file",
+              "src": ""
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Confirmar receta (RF-06, RF-10)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/recetas/confirmar",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"lectura_id\": \"{{lecturaId}}\",\n  \"tipo\": \"temporal\",\n  \"fecha_fin\": \"2026-12-01\",\n  \"medicamentos\": [\n    {\n      \"nombre\": \"Flanax\",\n      \"concentracion\": \"550 mg\",\n      \"dosis\": \"1 tableta\",\n      \"frecuencia\": \"cada 12 horas\",\n      \"duracion\": \"5 días\"\n    }\n  ]\n}"
+        }
+      }
+    },
+    {
+      "name": "Buscar en catálogo (RF-05, RF-09)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/catalogo/buscar?q=metformina"
+      }
+    },
+    {
+      "name": "Ver botiquín (RF-08)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/botiquin"
+      }
+    },
+    {
+      "name": "Editar medicamento (RF-08)",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/botiquin/{{medicamentoId}}",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"dosis\": \"1 tableta\",\n  \"frecuencia\": \"cada 24 horas\"\n}"
+        }
+      }
+    },
+    {
+      "name": "Dar de baja (RF-08)",
+      "request": {
+        "method": "DELETE",
+        "header": [],
+        "url": "{{baseUrl}}/api/botiquin/{{medicamentoId}}"
+      }
+    },
+    {
+      "name": "Conciliación (RF-11)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/conciliacion",
+        "body": {
+          "mode": "raw",
+          "raw": "{}"
+        }
+      }
+    },
+    {
+      "name": "Ver recordatorios (RF-12)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/recordatorios"
+      }
+    },
+    {
+      "name": "Crear recordatorio (RF-12)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/recordatorios",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"medicamento_id\": \"{{medicamentoId}}\",\n  \"hora\": \"08:00\"\n}"
+        }
+      }
+    },
+    {
+      "name": "Confirmar toma (RF-12)",
+      "request": {
+        "method": "PATCH",
+        "header": [],
+        "url": "{{baseUrl}}/api/recordatorios/{{recordatorioId}}/tomado"
+      }
+    },
+    {
+      "name": "Resumen PDF (RF-13)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/resumen/pdf"
+      }
+    },
+    {
+      "name": "Eliminar cuenta (RF-14)",
+      "request": {
+        "method": "DELETE",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/cuenta",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"confirmacion\": \"ELIMINAR\"\n}"
+        }
+      }
+    }
+  ]
+}

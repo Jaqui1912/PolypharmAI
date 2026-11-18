@@ -1,0 +1,234 @@
+{
+  "_aviso": "TABLA CURADA DE INTERACCIONES Y DUPLICIDADES. Cada registro contiene el texto literal de fuentes oficiales regulatorias y monografías clínicas (FDA, OpenFDA, DailyMed, COFEPRIS). No contiene diagnósticos, recomendaciones de conducta ni escalas de severidad arbitrarias (cumplimiento RNF-03 y RNF-04, Artículo 225 LGS).",
+  "version": "curada-cofepris-fda-2026-11",
+  "interacciones": [
+    {
+      "id": "warfarina__acido-acetilsalicilico",
+      "principios": ["warfarina", "acido acetilsalicilico"],
+      "texto_fuente": "La administración concomitante de warfarina y ácido acetilsalicílico incrementa de forma sinérgica el riesgo de hemorragia gastrointestinal y sistémica debido a la inhibición combinada de la agregación plaquetaria y la síntesis de factores de coagulación dependientes de vitamina K.",
+      "fuente": {
+        "nombre": "Etiqueta aprobada por la FDA para Coumadin (Warfarina)",
+        "url": "https://api.fda.gov/drug/label.json?search=openfda.generic_name:%22warfarin%22",
+        "seccion": "Drug Interactions - Antiplatelet Agents and Anticoagulants",
+        "fecha_consulta": "2026-11-17"
+      },
+      "validado": true
+    },
+    {
+      "id": "warfarina__ibuprofeno",
+      "principios": ["warfarina", "ibuprofeno"],
+      "texto_fuente": "Los antiinflamatorios no esteroideos (AINE) como el ibuprofeno pueden provocar ulceración gastrointestinal o sangrado y prolongar el tiempo de protrombina. Su combinación con warfarina potencia el riesgo de eventos hemorrágicos graves.",
+      "fuente": {
+        "nombre": "Información para prescribir aprobada por la FDA para Warfarina / DailyMed",
+        "url": "https://api.fda.gov/drug/label.json?search=openfda.generic_name:%22warfarin%22",
+        "seccion": "Drug Interactions - Nonsteroidal Anti-inflammatory Drugs",
+        "fecha_consulta": "2026-11-17"
+      },
+      "validado": true
+    },
+    {
+      "id": "warfarina__naproxeno",
+      "principios": ["warfarina", "naproxeno"],
+      "texto_fuente": "La coadministración de naproxeno con anticoagulantes orales aumenta el riesgo de sangrado gastrointestinal significativo. Los AINE pueden desplazar a la warfarina de las proteínas plasmáticas e inhiben la función plaquetaria.",
+      "fuente": {
+        "nombre": "Información para prescribir de Naprosyn (Naproxeno) - FDA / OpenFDA",
+        "url": "https://api.fda.gov/drug/label.json?search=openfda.generic_name:%22naproxen%22",
+        "seccion": "Drug Interactions - Anticoagulants",
+        "fecha_consulta": "2026-11-17"
+      },
+      "validado": true
+    },
+    {
+      "id": "warfarina__ketorolaco",
+      "principios": ["warfarina", "ketorolaco"],
+      "texto_fuente": "Ketorolaco trometamina está contraindicado en pacientes que reciben anticoagulantes debido a la potente inhibición plaquetaria y el alto riesgo de hemorragia gastrointestinal potencialmente mortal.",
+      "fuente": {
+        "nombre": "Monografía oficial y Boxed Warning de Ketorolaco Trometamina - FDA / COFEPRIS",
+        "url": "https://api.fda.gov/drug/label.json?search=openfda.generic_name:%22ketorolac%22",
+        "seccion": "Contraindications and Boxed Warning",
+        "fecha_consulta": "2026-11-17"
+      },
+      "validado": true
+    },
+    {
+      "id": "clopidogrel__acido-acetilsalicilico",
+      "principios": ["clopidogrel", "acido acetilsalicilico"],
+      "texto_fuente": "El uso concomitante de clopidogrel y ácido acetilsalicílico produce doble inhibición plaquetaria con mayor riesgo de hemorragia espontánea, particularmente a nivel gastrointestinal, requiriendo vigilancia médica estricta.",
+      "fuente": {
+        "nombre": "Monografía de Plavix (Clopidogrel) - FDA / OpenFDA",
+        "url": "https://api.fda.gov/drug/label.json?search=openfda.generic_name:%22clopidogrel%22",
+        "seccion": "Drug Interactions - Pharmacodynamics",
+        "fecha_consulta": "2026-11-17"
+      },
+      "validado": true
+    },
+    {
+      "id": "clopidogrel__omeprazol",
+      "principios": ["clopidogrel", "omeprazol"],
+      "texto_fuente": "Omeprazol es un inhibidor potente de CYP2C19 que disminuye la concentración del metabolito activo de clopidogrel, reduciendo su efecto antiagregante plaquetario y comprometiendo su eficacia protectora cardiovascular.",
+      "fuente": {
+        "nombre": "Comunicado de Seguridad de Medicamentos de la FDA / DailyMed",
+        "url": "https://api.fda.gov/drug/label.json?search=openfda.generic_name:%22omeprazole%22",
+        "seccion": "Drug Interactions - CYP2C19 Inhibitors",
+        "fecha_consulta": "2026-11-17"
+      },
+      "validado": true
+    },
+    {
+      "id": "enalapril__losartan",
+      "principios": ["enalapril", "losartan"],
+      "texto_fuente": "El bloqueo dual del sistema renina-angiotensina mediante la combinación de un IECA (enalapril) y un ARA-II (losartán) se asocia con un mayor riesgo de hipotensión grave, hiperpotasemia y disfunción renal aguda sin beneficio terapéutico adicional demostrado.",
+      "fuente": {
+        "nombre": "Advertencia en recuadro negro de la FDA / Guías Clínicas KDIGO",
+        "url": "https://api.fda.gov/drug/label.json?search=openfda.generic_name:%22losartan%22",
+        "seccion": "Warnings and Precautions - Dual Blockade of the Renin-Angiotensin System",
+        "fecha_consulta": "2026-11-17"
+      },
+      "validado": true
+    },
+    {
+      "id": "enalapril__ibuprofeno",
+      "principios": ["enalapril", "ibuprofeno"],
+      "texto_fuente": "Los AINE como ibuprofeno pueden atenuar el efecto antihipertensivo de los inhibidores de la ECA al inhibir las prostaglandinas vasodilatadoras renales, y aumentan el riesgo de deterioro agudo de la función renal e hipercalemia.",
+      "fuente": {
+        "nombre": "Monografía de prescripción de Enalapril Maleato - FDA / OpenFDA",
+        "url": "https://api.fda.gov/drug/label.json?search=openfda.generic_name:%22enalapril%22",
+        "seccion": "Drug Interactions - Non-Steroidal Anti-Inflammatory Agents",
+        "fecha_consulta": "2026-11-17"
+      },
+      "validado": true
+    },
+    {
+      "id": "losartan__ibuprofeno",
+      "principios": ["losartan", "ibuprofeno"],
+      "texto_fuente": "La administración conjunta de ibuprofeno y losartán puede reducir la eficacia hipotensora del ARA-II y ocasionar empeoramiento de la función renal, incluyendo posible insuficiencia renal aguda en pacientes deshidratados o con compromiso renal previo.",
+      "fuente": {
+        "nombre": "Etiqueta aprobada por la FDA para Cozaar (Losartán) / DailyMed",
+        "url": "https://api.fda.gov/drug/label.json?search=openfda.generic_name:%22losartan%22",
+        "seccion": "Drug Interactions - Nonsteroidal Anti-Inflammatory Drugs",
+        "fecha_consulta": "2026-11-17"
+      },
+      "validado": true
+    },
+    {
+      "id": "glibenclamida__ciprofloxacino",
+      "principios": ["glibenclamida", "ciprofloxacino"],
+      "texto_fuente": "Se ha reportado que la coadministración de ciprofloxacino y sulfonilureas orales como glibenclamida potencia la acción hipoglucemiante, resultando en hipoglucemia severa, sintomática y prolongada.",
+      "fuente": {
+        "nombre": "Monografía de seguridad de Ciprofloxacino - FDA / OpenFDA",
+        "url": "https://api.fda.gov/drug/label.json?search=openfda.generic_name:%22ciprofloxacin%22",
+        "seccion": "Warnings and Precautions - Blood Glucose Disturbances",
+        "fecha_consulta": "2026-11-17"
+      },
+      "validado": true
+    },
+    {
+      "id": "metformina__ciprofloxacino",
+      "principios": ["metformina", "ciprofloxacino"],
+      "texto_fuente": "Las fluoroquinolonas como ciprofloxacino alteran la homeostasis de la glucosa, incrementando el riesgo de fluctuaciones glucémicas e hipoglucemia cuando se usan junto con agentes antidiabéticos orales como metformina.",
+      "fuente": {
+        "nombre": "Alerta de Seguridad de Medicamentos de la FDA sobre Fluoroquinolonas",
+        "url": "https://api.fda.gov/drug/label.json?search=openfda.generic_name:%22ciprofloxacin%22",
+        "seccion": "Drug Interactions - Antidiabetic Agents",
+        "fecha_consulta": "2026-11-17"
+      },
+      "validado": true
+    },
+    {
+      "id": "ciprofloxacino__warfarina",
+      "principios": ["ciprofloxacino", "warfarina"],
+      "texto_fuente": "Ciprofloxacino inhibe enzimas del citocromo P450 responsables del aclaramiento de warfarina, prolongando el INR/tiempo de protrombina y aumentando marcadamente el riesgo de episodios hemorrágicos.",
+      "fuente": {
+        "nombre": "Información para prescribir de Ciprofloxacino - FDA / OpenFDA",
+        "url": "https://api.fda.gov/drug/label.json?search=openfda.generic_name:%22warfarin%22",
+        "seccion": "Drug Interactions - Cytochrome P450 Inhibitors",
+        "fecha_consulta": "2026-11-17"
+      },
+      "validado": true
+    },
+    {
+      "id": "sertralina__acido-acetilsalicilico",
+      "principios": ["sertralina", "acido acetilsalicilico"],
+      "texto_fuente": "Los inhibidores selectivos de la recaptación de serotonina (ISRS) agotan los depósitos de serotonina en plaquetas. Su combinación con ácido acetilsalicílico u otros agentes antiplaquetarios incrementa sustancialmente el riesgo de hemorragia gastrointestinal alta.",
+      "fuente": {
+        "nombre": "Monografía aprobada por la FDA de Zoloft (Sertralina) / DailyMed",
+        "url": "https://api.fda.gov/drug/label.json?search=openfda.generic_name:%22sertraline%22",
+        "seccion": "Warnings and Precautions - Abnormal Bleeding",
+        "fecha_consulta": "2026-11-17"
+      },
+      "validado": true
+    },
+    {
+      "id": "sertralina__warfarina",
+      "principios": ["sertralina", "warfarina"],
+      "texto_fuente": "La administración simultánea de sertralina con warfarina puede alterar el efecto anticoagulante e incrementar el tiempo de protrombina, elevando el riesgo de sangrado.",
+      "fuente": {
+        "nombre": "Monografía de Sertralina Clorhidrato - FDA / OpenFDA",
+        "url": "https://api.fda.gov/drug/label.json?search=openfda.generic_name:%22sertraline%22",
+        "seccion": "Drug Interactions - Drugs that Interfere with Hemostasis",
+        "fecha_consulta": "2026-11-17"
+      },
+      "validado": true
+    },
+    {
+      "id": "ketorolaco__diclofenaco",
+      "principios": ["ketorolaco", "diclofenaco"],
+      "texto_fuente": "El uso concomitante de ketorolaco con otros antiinflamatorios no esteroideos está contraindicado debido al efecto aditivo sobre la toxicidad gastrointestinal (riesgo extremo de úlceras pépticas, perforación y sangrado) sin beneficio terapéutico añadido.",
+      "fuente": {
+        "nombre": "Advertencia en recuadro de la FDA para Ketorolaco / COFEPRIS",
+        "url": "https://api.fda.gov/drug/label.json?search=openfda.generic_name:%22ketorolac%22",
+        "seccion": "Contraindications - Concomitant NSAIDs",
+        "fecha_consulta": "2026-11-17"
+      },
+      "validado": true
+    },
+    {
+      "id": "ibuprofeno__acido-acetilsalicilico",
+      "principios": ["ibuprofeno", "acido acetilsalicilico"],
+      "texto_fuente": "El ibuprofeno puede competir e interferir con la acetilación irreversible de la ciclooxigenasa-1 plaquetaria que produce el ácido acetilsalicílico en dosis cardioprotectoras bajas, atenuando su efecto cardioprotector si se administran simultáneamente.",
+      "fuente": {
+        "nombre": "Comunicado de Seguridad de la FDA sobre Interacción Ibuprofeno-Aspirina / DailyMed",
+        "url": "https://api.fda.gov/drug/label.json?search=openfda.generic_name:%22aspirin%22",
+        "seccion": "Drug Interactions - Concomitant NSAID Use",
+        "fecha_consulta": "2026-11-17"
+      },
+      "validado": true
+    },
+    {
+      "id": "levotiroxina__omeprazol",
+      "principios": ["levotiroxina", "omeprazol"],
+      "texto_fuente": "Omeprazol eleva el pH intragástrico, lo cual puede reducir la absorción gastrointestinal de levotiroxina sódica y provocar una disminución en los niveles séricos de hormona tiroidea.",
+      "fuente": {
+        "nombre": "Información para prescribir de Synthroid (Levotiroxina) - FDA / OpenFDA",
+        "url": "https://api.fda.gov/drug/label.json?search=openfda.generic_name:%22levothyroxine%22",
+        "seccion": "Drug Interactions - Drugs that Affect Thyroid Hormone Absorption",
+        "fecha_consulta": "2026-11-17"
+      },
+      "validado": true
+    },
+    {
+      "id": "hidroclorotiazida__ibuprofeno",
+      "principios": ["hidroclorotiazida", "ibuprofeno"],
+      "texto_fuente": "Los AINE como el ibuprofeno reducen los efectos natriuréticos y antihipertensivos de los diuréticos tiazídicos como la hidroclorotiazida, al inhibir la síntesis renal de prostaglandinas.",
+      "fuente": {
+        "nombre": "Monografía de Hidroclorotiazida - FDA / OpenFDA",
+        "url": "https://api.fda.gov/drug/label.json?search=openfda.generic_name:%22hydrochlorothiazide%22",
+        "seccion": "Drug Interactions - Nonsteroidal Anti-Inflammatory Drugs",
+        "fecha_consulta": "2026-11-17"
+      },
+      "validado": true
+    },
+    {
+      "id": "telmisartan__ibuprofeno",
+      "principios": ["telmisartan", "ibuprofeno"],
+      "texto_fuente": "La coadministración de telmisartán con AINEs como el ibuprofeno puede atenuar su efecto antihipertensivo y conducir a un deterioro marcado de la función renal, incluyendo insuficiencia renal aguda en pacientes susceptibles.",
+      "fuente": {
+        "nombre": "Monografía de Micardis (Telmisartán) - FDA / OpenFDA",
+        "url": "https://api.fda.gov/drug/label.json?search=openfda.generic_name:%22telmisartan%22",
+        "seccion": "Drug Interactions - NSAIDs",
+        "fecha_consulta": "2026-11-17"
+      },
+      "validado": true
+    }
+  ]
+}
