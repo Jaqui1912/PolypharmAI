@@ -15,7 +15,17 @@ import { rutasCuenta } from './modules/cuenta/rutas.js';
 
 export function crearApp() {
   const app = express();
-  app.use(cors({ origin: config.frontendOrigin }));
+  const origenesPermitidos = String(config.frontendOrigin ?? '')
+    .split(',')
+    .map((o) => o.trim().replace(/\/+$/, ''))
+    .filter(Boolean);
+  app.use(cors({
+    origin: (origen, cb) => {
+      if (!origen || !origenesPermitidos.length || origenesPermitidos.includes('*')) return cb(null, true);
+      const limpio = origen.replace(/\/+$/, '');
+      return origenesPermitidos.includes(limpio) ? cb(null, true) : cb(new Error('Origen no permitido por CORS.'));
+    },
+  }));
   app.use(express.json({ limit: '1mb' }));
 
   // Bienvenida en raíz para navegación en navegador

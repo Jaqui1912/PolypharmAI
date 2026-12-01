@@ -48,6 +48,12 @@ create table public.medicamentos (
   duracion             text,
   semaforo             text not null check (semaforo in ('verde', 'amarillo', 'rojo')),  -- RF-07
   verificado           boolean not null default false,                                    -- RF-07
+  cantidad_inicial     numeric(10, 2) check (cantidad_inicial is null or cantidad_inicial >= 0),
+  cantidad_restante    numeric(10, 2) check (cantidad_restante is null or cantidad_restante >= 0),
+  unidad_inventario    text,
+  dosis_por_toma       numeric(10, 2) check (dosis_por_toma is null or dosis_por_toma > 0),
+  tomas_por_dia        numeric(10, 2) check (tomas_por_dia is null or tomas_por_dia >= 0),
+  dias_estimados       integer check (dias_estimados is null or dias_estimados >= 0),
   activo               boolean not null default true,     -- baja lógica (RF-08)
   fecha_inicio         date not null default current_date,
   fecha_fin            date,                               -- para temporales
@@ -97,3 +103,12 @@ drop policy if exists "recetas_propietario" on storage.objects;
 create policy "recetas_propietario" on storage.objects for all
   using (bucket_id = 'recetas' and (storage.foldername(name))[1] = auth.uid()::text)
   with check (bucket_id = 'recetas' and (storage.foldername(name))[1] = auth.uid()::text);
+
+-- Migración idempotente para bases existentes (control de inventario de pastillas)
+alter table public.medicamentos
+  add column if not exists cantidad_inicial numeric(10, 2),
+  add column if not exists cantidad_restante numeric(10, 2),
+  add column if not exists unidad_inventario text,
+  add column if not exists dosis_por_toma numeric(10, 2),
+  add column if not exists tomas_por_dia numeric(10, 2),
+  add column if not exists dias_estimados integer;

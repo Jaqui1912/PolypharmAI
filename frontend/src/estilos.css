@@ -70,8 +70,13 @@ button:disabled, .deshabilitado { opacity: .55; cursor: not-allowed; }
 .exito { color: var(--verde); font-weight: 600; }
 .alerta { border-left: 5px solid var(--rojo); }
 blockquote { margin: .5rem 0; padding: .5rem .8rem; background: var(--fondo); border-left: 3px solid var(--borde); }
-.caja-aviso { background: var(--fondo); border-radius: 8px; padding: .5rem .9rem; font-size: .92rem; }
+.caja-aviso { background: var(--fondo); border-radius: 8px; padding: .5rem .9rem; font-size: .92rem; margin: .5rem 0; }
 .caja-aviso ul { padding-left: 1.1rem; margin: .3rem 0; }
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
+.inventario-resumen { background: var(--verde-claro); color: var(--verde); border-radius: 8px; padding: .5rem .75rem; margin: .5rem 0; font-size: .9rem; }
+.inventario-alerta { background: var(--amarillo-claro); color: var(--amarillo); border-radius: 8px; padding: .5rem .75rem; margin: .5rem 0; font-size: .9rem; }
+.inventario-alerta.rojo { background: var(--rojo-claro); color: var(--rojo); }
+.ia-respuesta { background: var(--fondo); border-left: 4px solid var(--verde); border-radius: 8px; padding: .6rem .9rem; margin-top: .75rem; font-size: .94rem; }
 
 /* Pantalla de cotejo (RF-06): imagen arriba en celular, lado a lado en pantallas anchas */
 .cotejo { display: grid; gap: 1rem; }

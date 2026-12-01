@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { calcularMetricasInventario, parsearDosisPorToma } from '../botiquin/inventario.js';
 import { ErrorHttp, revisar } from '../../lib/errores.js';
 
 export const rutasRecordatorios = Router();
@@ -86,17 +87,50 @@ rutasRecordatorios.post('/', async (req, res) => {
   res.status(201).json(fila);
 });
 
-// PATCH /api/recordatorios/:id/tomado  -> registra la toma  (RF-12)
+// PATCH /api/recordatorios/:id/tomado  -> registra la toma y descuenta del inventario  (RF-12)
 rutasRecordatorios.patch('/:id/tomado', async (req, res) => {
   if (!req.db || req.token === 'simulacion' || req.token === 'demo') {
-    return res.status(200).json({ ok: true, recordatorio_id: req.params.id, tomada_at: new Date().toISOString(), modo: 'simulacion' });
+    return res.status(200).json({
+      ok: true,
+      recordatorio_id: req.params.id,
+      tomada_at: new Date().toISOString(),
+      inventario_actualizado: {
+        cantidad_restante: 23,
+        unidad_inventario: 'tabletas',
+        dias_restantes: 11,
+      },
+      modo: 'simulacion',
+    });
   }
 
-  const rec = revisar(await req.db.from('recordatorios').select('id').eq('id', req.params.id).maybeSingle());
+  const rec = revisar(await req.db.from('recordatorios').select('id, medicamento_id').eq('id', req.params.id).maybeSingle());
   if (!rec) throw new ErrorHttp(404, 'No se encontró el recordatorio.');
   const toma = revisar(
     await req.db.from('tomas').insert({ user_id: req.usuario.id, recordatorio_id: rec.id }).select().single(),
     'No se pudo registrar la toma.',
   );
-  res.status(201).json(toma);
+
+  let inventarioActualizado = null;
+  if (rec.medicamento_id) {
+    const med = revisar(
+      await req.db.from('medicamentos').select('*').eq('id', rec.medicamento_id).maybeSingle(),
+    );
+    if (med && med.cantidad_restante !== null && med.cantidad_restante !== undefined) {
+      const paso = Number(med.dosis_por_toma) || parsearDosisPorToma(med.dosis) || 1;
+      const nuevaRestante = Math.max(0, Math.round((Number(med.cantidad_restante) - paso) * 100) / 100);
+      const inv = calcularMetricasInventario({ ...med, cantidad_restante: nuevaRestante });
+      revisar(
+        await req.db.from('medicamentos')
+          .update({
+            cantidad_restante: nuevaRestante,
+            dias_estimados: inv.dias_restantes,
+            updated_at: new Date().toISOString(),
+          })
+          .eq('id', med.id),
+      );
+      inventarioActualizado = inv;
+    }
+  }
+
+  res.status(201).json({ ...toma, inventario_actualizado: inventarioActualizado });
 });

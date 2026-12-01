@@ -3,6 +3,7 @@ import { Router } from 'express';
 import multer from 'multer';
 import { leerReceta } from './gemini.js';
 import { normalizarLectura, obtenerPorId, vistaPublica } from '../catalogo/catalogo.js';
+import { aNumeroPositivo, calcularMetricasInventario } from '../botiquin/inventario.js';
 import { config } from '../../config.js';
 import { ErrorHttp, revisar } from '../../lib/errores.js';
 
@@ -51,7 +52,18 @@ rutasIngesta.post('/leer', subir.single('imagen'), async (req, res) => {
   // 2. Leer con Gemini (o respaldo) y 3. normalizar contra el catálogo
   let lectura, resultado, fila;
   try {
-    lectura = await leerReceta(req.file.buffer, req.file.mimetype);
+    let inventarioActual = [];
+    try {
+      const consultaInv = await req.db
+        .from('medicamentos')
+        .select('id, tipo, nombre_leido, denominacion_generica, dosis, frecuencia, duracion, cantidad_inicial, cantidad_restante, unidad_inventario, dosis_por_toma, tomas_por_dia')
+        .eq('activo', true);
+      if (Array.isArray(consultaInv?.data)) inventarioActual = consultaInv.data;
+    } catch {
+      inventarioActual = [];
+    }
+
+    lectura = await leerReceta(req.file.buffer, req.file.mimetype, { inventarioActual });
     const medicamentos = lectura.medicamentos.map((leido) => ({ leido, ...normalizarLectura(leido) }));
 
     resultado = { medicamentos, respaldo: lectura.respaldo, ms_lectura: lectura.ms };
@@ -117,10 +129,36 @@ rutasIngesta.post('/extraer', subir.single('imagen'), async (req, res) => {
 
 const texto = (v, max = 200) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
 
+function construirCamposInventario(m, formaFarmaceutica, dosis, frecuencia, duracion) {
+  const cantidadInicial = aNumeroPositivo(m.cantidad_inicial ?? m.cantidad_total);
+  const cantidadRestante = aNumeroPositivo(m.cantidad_restante) ?? cantidadInicial;
+  const inv = calcularMetricasInventario({
+    cantidad_inicial: cantidadInicial,
+    cantidad_restante: cantidadRestante,
+    unidad_inventario: texto(m.unidad_inventario, 40),
+    dosis_por_toma: aNumeroPositivo(m.dosis_por_toma),
+    tomas_por_dia: aNumeroPositivo(m.tomas_por_dia),
+    forma_farmaceutica: formaFarmaceutica,
+    dosis,
+    frecuencia,
+    duracion,
+  });
+  return {
+    cantidad_inicial: inv.cantidad_inicial,
+    cantidad_restante: inv.cantidad_restante,
+    unidad_inventario: inv.cantidad_inicial !== null ? inv.unidad_inventario : null,
+    dosis_por_toma: inv.dosis_por_toma,
+    tomas_por_dia: inv.tomas_por_dia,
+    dias_estimados: inv.dias_restantes,
+    inventario: inv,
+  };
+}
+
 /**
  * POST /api/recetas/confirmar  (RF-06, RF-07, RF-10, RNF-01)
  * { lectura_id, tipo: "base" | "temporal", fecha_fin?: "YYYY-MM-DD",
- *   medicamentos: [{ nombre, concentracion, forma_farmaceutica, dosis, frecuencia, duracion, catalogo_id? }] }
+ *   medicamentos: [{ nombre, concentracion, forma_farmaceutica, dosis, frecuencia, duracion, catalogo_id?,
+ *                    cantidad_total?, cantidad_inicial?, cantidad_restante?, unidad_inventario?, dosis_por_toma?, tomas_por_dia? }] }
  * Lo que el paciente corrigió en el cotejo se vuelve a normalizar en el servidor:
  * nunca se confía en el semáforo que mande el cliente.
  */
@@ -143,6 +181,11 @@ rutasIngesta.post('/confirmar', async (req, res) => {
         ? { ...vistaPublica(elegido), semaforo: 'amarillo', verificado: false }
         : normalizarLectura(leido);
       if (!leido.nombre) throw new ErrorHttp(400, 'Cada medicamento necesita un nombre.');
+      const formaFinal = leido.forma_farmaceutica || norm.forma_farmaceutica || null;
+      const dosisFinal = texto(m.dosis) || null;
+      const frecFinal = texto(m.frecuencia) || null;
+      const durFinal = texto(m.duracion) || null;
+      const inv = construirCamposInventario(m, formaFinal, dosisFinal, frecFinal, durFinal);
       return {
         id: `sim-med-${idx + 1}`,
         user_id: req.usuario.id,
@@ -153,12 +196,19 @@ rutasIngesta.post('/confirmar', async (req, res) => {
         denominacion_generica: norm.denominacion_generica,
         principios_activos: norm.principios_activos ?? [],
         concentracion: leido.concentracion || null,
-        forma_farmaceutica: leido.forma_farmaceutica || norm.forma_farmaceutica || null,
-        dosis: texto(m.dosis) || null,
-        frecuencia: texto(m.frecuencia) || null,
-        duracion: texto(m.duracion) || null,
+        forma_farmaceutica: formaFinal,
+        dosis: dosisFinal,
+        frecuencia: frecFinal,
+        duracion: durFinal,
         semaforo: norm.semaforo,
         verificado: norm.verificado,
+        cantidad_inicial: inv.cantidad_inicial,
+        cantidad_restante: inv.cantidad_restante,
+        unidad_inventario: inv.unidad_inventario,
+        dosis_por_toma: inv.dosis_por_toma,
+        tomas_por_dia: inv.tomas_por_dia,
+        dias_estimados: inv.dias_estimados,
+        inventario: inv.inventario,
         fecha_fin: tipo === 'temporal' && fecha_fin ? fecha_fin : null,
       };
     });
@@ -183,6 +233,11 @@ rutasIngesta.post('/confirmar', async (req, res) => {
       ? { ...vistaPublica(elegido), semaforo: 'amarillo', verificado: false }
       : normalizarLectura(leido);
     if (!leido.nombre) throw new ErrorHttp(400, 'Cada medicamento necesita un nombre.');
+    const formaFinal = leido.forma_farmaceutica || norm.forma_farmaceutica || null;
+    const dosisFinal = texto(m.dosis) || null;
+    const frecFinal = texto(m.frecuencia) || null;
+    const durFinal = texto(m.duracion) || null;
+    const inv = construirCamposInventario(m, formaFinal, dosisFinal, frecFinal, durFinal);
     return {
       user_id: req.usuario.id,
       lectura_id,
@@ -192,12 +247,18 @@ rutasIngesta.post('/confirmar', async (req, res) => {
       denominacion_generica: norm.denominacion_generica,
       principios_activos: norm.principios_activos ?? [],
       concentracion: leido.concentracion || null,
-      forma_farmaceutica: leido.forma_farmaceutica || norm.forma_farmaceutica || null,
-      dosis: texto(m.dosis) || null,
-      frecuencia: texto(m.frecuencia) || null,
-      duracion: texto(m.duracion) || null,
+      forma_farmaceutica: formaFinal,
+      dosis: dosisFinal,
+      frecuencia: frecFinal,
+      duracion: durFinal,
       semaforo: norm.semaforo,
       verificado: norm.verificado,
+      cantidad_inicial: inv.cantidad_inicial,
+      cantidad_restante: inv.cantidad_restante,
+      unidad_inventario: inv.unidad_inventario,
+      dosis_por_toma: inv.dosis_por_toma,
+      tomas_por_dia: inv.tomas_por_dia,
+      dias_estimados: inv.dias_estimados,
       fecha_fin: tipo === 'temporal' && fecha_fin ? fecha_fin : null,
     };
   });

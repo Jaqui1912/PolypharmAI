@@ -10,6 +10,11 @@
       "dosis": "1 tableta",
       "frecuencia": "cada 12 horas",
       "duracion": "continuo",
+      "cantidad_total": 30,
+      "unidad_inventario": "tabletas",
+      "dosis_por_toma": 1,
+      "tomas_por_dia": 2,
+      "dias_tratamiento_estimados": 15,
       "confianza_lectura": "alta",
       "legibilidad": "alta"
     },
@@ -22,6 +27,11 @@
       "dosis": "1 tableta",
       "frecuencia": "cada 12 horas",
       "duracion": "7 días",
+      "cantidad_total": 14,
+      "unidad_inventario": "tabletas",
+      "dosis_por_toma": 1,
+      "tomas_por_dia": 2,
+      "dias_tratamiento_estimados": 7,
       "confianza_lectura": "alta",
       "legibilidad": "alta"
     },
@@ -34,6 +44,11 @@
       "dosis": "1 gragea",
       "frecuencia": "cada 8 horas",
       "duracion": "3 días",
+      "cantidad_total": 20,
+      "unidad_inventario": "grageas",
+      "dosis_por_toma": 1,
+      "tomas_por_dia": 3,
+      "dias_tratamiento_estimados": 6,
       "confianza_lectura": "media",
       "legibilidad": "media"
     }

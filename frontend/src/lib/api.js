@@ -1,6 +1,7 @@
 import { supabase } from './supabase'
 
-const BASE = import.meta.env.VITE_API_URL ?? ''
+const rawBase = (import.meta.env.VITE_API_URL ?? '').trim().replace(/\/+$/, '')
+const BASE = rawBase && !/^https?:\/\//i.test(rawBase) ? `https://${rawBase}` : rawBase
 
 /**
  * Llama al backend agregando el token de la sesión.

@@ -8,6 +8,16 @@ const CAMPOS = [
   ['dosis', 'Dosis'], ['frecuencia', 'Frecuencia'], ['duracion', 'Duración'],
 ]
 
+function estimarDias(item) {
+  const cant = Number(item.cantidad_total)
+  const dosis = Number(item.dosis_por_toma) || 1
+  const tomas = Number(item.tomas_por_dia)
+  if (!Number.isFinite(cant) || cant <= 0) return null
+  const dosisTotales = Math.round((cant / dosis) * 10) / 10
+  if (!Number.isFinite(tomas) || tomas <= 0) return { dosisTotales, dias: null }
+  return { dosisTotales, dias: Math.floor(cant / (dosis * tomas)) }
+}
+
 /** RF-03 a RF-07 y RF-10: foto -> lectura -> pantalla de cotejo -> confirmar. */
 export default function Escanear() {
   const navegar = useNavigate()
@@ -27,7 +37,16 @@ export default function Escanear() {
     try {
       const r = await api('/api/recetas/leer', { method: 'POST', body: datos })
       setLectura(r)
-      setItems(r.medicamentos.map((m) => ({ ...m.leido, ...pick(m), busqueda: '', resultados: [] })))
+      setItems(r.medicamentos.map((m) => ({
+        ...m.leido,
+        ...pick(m),
+        cantidad_total: m.leido?.cantidad_total ?? '',
+        unidad_inventario: m.leido?.unidad_inventario ?? 'tabletas',
+        dosis_por_toma: m.leido?.dosis_por_toma ?? 1,
+        tomas_por_dia: m.leido?.tomas_por_dia ?? '',
+        busqueda: '',
+        resultados: [],
+      })))
       setEstado('cotejo')
     } catch (err) { setError(err.message); setEstado('inicio') }
   }
@@ -51,7 +70,6 @@ export default function Escanear() {
     setEstado('inicio'); setLectura(null)
   }
 
-
   async function confirmar() {
     setEstado('guardando'); setError('')
     try {
@@ -59,10 +77,20 @@ export default function Escanear() {
         method: 'POST',
         body: {
           lectura_id: lectura.lectura_id, tipo, fecha_fin: fechaFin || undefined,
-          // Solo se envían los datos; el servidor recalcula el semáforo
+          // Solo se envían los datos; el servidor recalcula el semáforo e inventario
           medicamentos: items.map((m) => ({
-            nombre: m.nombre, concentracion: m.concentracion, forma_farmaceutica: m.forma_farmaceutica,
-            dosis: m.dosis, frecuencia: m.frecuencia, duracion: m.duracion, catalogo_id: m.catalogo_id,
+            nombre: m.nombre,
+            concentracion: m.concentracion,
+            forma_farmaceutica: m.forma_farmaceutica,
+            dosis: m.dosis,
+            frecuencia: m.frecuencia,
+            duracion: m.duracion,
+            catalogo_id: m.catalogo_id,
+            cantidad_inicial: m.cantidad_total !== '' ? Number(m.cantidad_total) : undefined,
+            cantidad_restante: m.cantidad_total !== '' ? Number(m.cantidad_total) : undefined,
+            unidad_inventario: m.unidad_inventario || undefined,
+            dosis_por_toma: m.dosis_por_toma !== '' ? Number(m.dosis_por_toma) : undefined,
+            tomas_por_dia: m.tomas_por_dia !== '' ? Number(m.tomas_por_dia) : undefined,
           })),
         },
       })
@@ -86,7 +114,7 @@ export default function Escanear() {
           <input type="file" accept="image/jpeg,image/png,image/webp" capture="environment" hidden
             onChange={leer} disabled={estado === 'leyendo'} />
         </label>
-        <p className="sutil">Toma la foto con buena luz y que se vea toda la receta.</p>
+        <p className="sutil">Toma la foto con buena luz y que se vea toda la receta o caja.</p>
         <MensajeError error={error} />
       </>
     )
@@ -100,41 +128,71 @@ export default function Escanear() {
         {lectura.imagen_url && <img src={lectura.imagen_url} alt="Foto de la receta" className="imagen-receta" />}
         <div>
           {!items.length && <p>No se encontraron medicamentos en la imagen. Intenta con otra foto.</p>}
-          {items.map((m, i) => (
-            <article key={i} className="tarjeta">
-              <div className="fila-entre">
-                <strong>{m.denominacion_generica ?? 'Sin coincidencia'}</strong>
-                <Semaforo color={m.semaforo} verificado={m.verificado} />
-              </div>
-              <p className="sutil">{m.motivo}</p>
-              {CAMPOS.map(([campo, etiqueta]) => (
-                <label key={campo}>{etiqueta}
-                  <input value={m[campo] ?? ''} onChange={(e) => cambiar(i, { [campo]: e.target.value })} />
-                </label>
-              ))}
-              {m.semaforo !== 'verde' && (
-                <div className="buscador">
-                  <label>Buscar en el catálogo
-                    <div className="fila">
-                      <input value={m.busqueda} onChange={(e) => cambiar(i, { busqueda: e.target.value })} placeholder="Ej. metformina" />
-                      <button type="button" onClick={() => buscarEnCatalogo(i)}>Buscar</button>
-                    </div>
-                  </label>
-                  {m.resultados.map((r) => (
-                    <button type="button" key={r.catalogo_id} className="opcion"
-                      onClick={() => cambiar(i, {
-                        catalogo_id: r.catalogo_id, denominacion_generica: r.denominacion_generica,
-                        semaforo: 'amarillo', verificado: false, resultados: [],
-                        motivo: 'Elegido por ti en el catálogo. Quedará como "Revisar".',
-                      })}>
-                      {r.denominacion_generica} · {r.concentraciones.join(', ')} · {r.forma_farmaceutica}
-                    </button>
-                  ))}
+          {items.map((m, i) => {
+            const est = estimarDias(m)
+            return (
+              <article key={i} className="tarjeta">
+                <div className="fila-entre">
+                  <strong>{m.denominacion_generica ?? 'Sin coincidencia'}</strong>
+                  <Semaforo color={m.semaforo} verificado={m.verificado} />
                 </div>
-              )}
-              <button type="button" className="enlace peligro" onClick={() => setItems(items.filter((_, j) => j !== i))}>Quitar este medicamento</button>
-            </article>
-          ))}
+                <p className="sutil">{m.motivo}</p>
+                {CAMPOS.map(([campo, etiqueta]) => (
+                  <label key={campo}>{etiqueta}
+                    <input value={m[campo] ?? ''} onChange={(e) => cambiar(i, { [campo]: e.target.value })} />
+                  </label>
+                ))}
+                <div className="caja-aviso">
+                  <strong>Inventario inicial (detectado por IA)</strong>
+                  <div className="grid-2">
+                    <label>Cantidad entregada
+                      <input type="number" min="0" step="any" placeholder="Ej. 30"
+                        value={m.cantidad_total ?? ''} onChange={(e) => cambiar(i, { cantidad_total: e.target.value })} />
+                    </label>
+                    <label>Unidad
+                      <input placeholder="Ej. tabletas"
+                        value={m.unidad_inventario ?? ''} onChange={(e) => cambiar(i, { unidad_inventario: e.target.value })} />
+                    </label>
+                    <label>Unidades por toma
+                      <input type="number" min="0.25" step="any"
+                        value={m.dosis_por_toma ?? ''} onChange={(e) => cambiar(i, { dosis_por_toma: e.target.value })} />
+                    </label>
+                    <label>Tomas al día
+                      <input type="number" min="0" step="any" placeholder="Ej. 2"
+                        value={m.tomas_por_dia ?? ''} onChange={(e) => cambiar(i, { tomas_por_dia: e.target.value })} />
+                    </label>
+                  </div>
+                  {est && (
+                    <p className="sutil">
+                      Equivale a <strong>{est.dosisTotales}</strong> dosis
+                      {est.dias !== null ? ` · Duración estimada: ~${est.dias} día(s)` : ''}.
+                    </p>
+                  )}
+                </div>
+                {m.semaforo !== 'verde' && (
+                  <div className="buscador">
+                    <label>Buscar en el catálogo
+                      <div className="fila">
+                        <input value={m.busqueda} onChange={(e) => cambiar(i, { busqueda: e.target.value })} placeholder="Ej. metformina" />
+                        <button type="button" onClick={() => buscarEnCatalogo(i)}>Buscar</button>
+                      </div>
+                    </label>
+                    {m.resultados.map((r) => (
+                      <button type="button" key={r.catalogo_id} className="opcion"
+                        onClick={() => cambiar(i, {
+                          catalogo_id: r.catalogo_id, denominacion_generica: r.denominacion_generica,
+                          semaforo: 'amarillo', verificado: false, resultados: [],
+                          motivo: 'Elegido por ti en el catálogo. Quedará como "Revisar".',
+                        })}>
+                        {r.denominacion_generica} · {r.concentraciones.join(', ')} · {r.forma_farmaceutica}
+                      </button>
+                    ))}
+                  </div>
+                )}
+                <button type="button" className="enlace peligro" onClick={() => setItems(items.filter((_, j) => j !== i))}>Quitar este medicamento</button>
+              </article>
+            )
+          })}
           {tipo === 'temporal' && (
             <label>¿Hasta qué día dura el tratamiento?
               <input type="date" value={fechaFin} onChange={(e) => setFechaFin(e.target.value)} />

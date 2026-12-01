@@ -31,11 +31,18 @@ export function generarResumenPdf({ nombre, condiciones, base, temporales, fecha
         const generico = m.denominacion_generica ?? m.nombre_leido;
         const linea1 = [generico, m.concentracion, m.forma_farmaceutica].filter(Boolean).join(' · ');
         const linea2 = [m.dosis, m.frecuencia, m.duracion].filter(Boolean).join(', ');
+        const restante = m.cantidad_restante ?? m.inventario?.cantidad_restante;
+        const inicial = m.cantidad_inicial ?? m.inventario?.cantidad_inicial ?? restante;
+        const unidad = m.unidad_inventario ?? m.inventario?.unidad_inventario ?? 'unidades';
+        const dias = m.dias_estimados ?? m.inventario?.dias_restantes;
+        const invTexto = restante !== null && restante !== undefined
+          ? `    Inventario: ${restante}/${inicial} ${unidad}${dias !== null && dias !== undefined ? ` (~${dias} días)` : ''}`
+          : '';
         doc.font('Helvetica-Bold').fontSize(10).text(`• ${linea1}`, { continued: !m.verificado });
         if (!m.verificado) doc.font('Helvetica-Oblique').fillColor('#B00020').text('  (No verificado)').fillColor('#000');
         doc.font('Helvetica').fontSize(9).fillColor('#333')
           .text(`   Como aparece en la receta: ${m.nombre_leido}${linea2 ? `    Indicación: ${linea2}` : ''}` +
-            `${m.fecha_fin ? `    Hasta: ${fecha(m.fecha_fin)}` : ''}`)
+            `${invTexto}${m.fecha_fin ? `    Hasta: ${fecha(m.fecha_fin)}` : ''}`)
           .fillColor('#000');
       }
       doc.moveDown(0.6);

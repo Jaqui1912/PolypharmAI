@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { normalizarLectura, buscar, versionCatalogo } from '../src/modules/catalogo/catalogo.js';
 import { conciliar, paresSinFuente, AVISO } from '../src/modules/conciliacion/motor.js';
-import { leerReceta } from '../src/modules/ingesta/gemini.js';
+import { leerReceta, gestionarInventarioIA } from '../src/modules/ingesta/gemini.js';
 
 const catalogo = JSON.parse(readFileSync(new URL('../src/data/catalogo.json', import.meta.url), 'utf8'));
 const interacciones = JSON.parse(readFileSync(new URL('../src/data/interacciones.json', import.meta.url), 'utf8'));
@@ -78,6 +78,10 @@ test('Fase 2 - Tarea 3: Pipeline de extracción devuelve esquema estructurado co
   assert.ok('frecuencia' in primero, 'Debe incluir frecuencia');
   assert.ok('confianza_lectura' in primero, 'Debe incluir nivel de confianza de lectura');
   assert.ok('legibilidad' in primero, 'Debe incluir nivel de legibilidad');
+  assert.ok('cantidad_total' in primero, 'Debe incluir cantidad_total para inventario');
+  assert.ok('dosis_por_toma' in primero, 'Debe incluir dosis_por_toma');
+  assert.ok('tomas_por_dia' in primero, 'Debe incluir tomas_por_dia');
+  assert.ok('dias_tratamiento_estimados' in primero, 'Debe incluir dias_tratamiento_estimados');
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -211,4 +215,31 @@ test('Fase 2 - Simulación: las rutas de ingesta y resumen soportan modo simulac
   const { rutasResumen } = await import('../src/modules/resumen/rutas.js');
   assert.ok(rutasIngesta, 'rutasIngesta cargada correctamente');
   assert.ok(rutasResumen, 'rutasResumen cargada correctamente');
+});
+
+test('Inventario IA: gestiona consultas, surtidos y consumos con respaldo determinista', async () => {
+  const meds = [
+    {
+      id: 'm1',
+      nombre_leido: 'Glucophage',
+      denominacion_generica: 'Metformina',
+      dosis: '1 tableta',
+      frecuencia: 'cada 12 horas',
+      duracion: 'continuo',
+      cantidad_inicial: 30,
+      cantidad_restante: 10,
+    },
+  ];
+
+  const consulta = await gestionarInventarioIA({ medicamentos: meds, instruccion: '¿Cuántos días me dura?' });
+  assert.equal(consulta.inventario[0].dias_restantes, 5);
+  assert.match(consulta.mensaje_ia, /Metformina/);
+
+  const surtido = await gestionarInventarioIA({
+    medicamentos: meds,
+    instruccion: 'Me surtieron 30 tabletas de Metformina',
+  });
+  assert.equal(surtido.acciones[0].tipo, 'surtido');
+  assert.equal(surtido.acciones[0].cantidad_restante_nueva, 40);
+  assert.equal(surtido.acciones[0].dias_restantes_nuevos, 20);
 });

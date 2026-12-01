@@ -16,13 +16,14 @@ Los errores tienen siempre la forma `{ "error": "mensaje en lenguaje llano" }`.
 | POST | `/api/recetas/descartar` | Cancela una lectura: borra la imagen y la lectura de inmediato | RNF-01 |
 | GET | `/api/catalogo/buscar?q=` | Búsqueda manual en el Catálogo Oficial COFEPRIS | RF-05, RF-09 |
 | POST | `/api/catalogo/normalizar` | Mapeo contra Catálogo COFEPRIS y asignación de estado ("Verificado" / "No Verificado") | Fase 2 - Tarea 4 |
-| GET | `/api/botiquin` | Lista el botiquín crónico y recetas temporales activas | RF-08 |
-| PATCH | `/api/botiquin/:id` | Edita o ajusta un medicamento | RF-08 |
+| GET | `/api/botiquin` | Lista el botiquín crónico y recetas temporales activas (con métricas de inventario) | RF-08 |
+| POST | `/api/botiquin/ia-inventario` | Control de inventario con IA (Function Calling): existencias, surtidos, tomas y duración | Inventario IA |
+| PATCH | `/api/botiquin/:id` | Edita o ajusta un medicamento e inventario (`sumar_unidades`, `descontar_toma`) | RF-08 |
 | DELETE | `/api/botiquin/:id` | Da de baja lógica un medicamento | RF-08 |
 | POST | `/api/conciliacion` | Cruza recetas temporales contra botiquín base (duplicidades e interacciones curadas) | Fase 2 - Tarea 5 |
 | GET | `/api/recordatorios` | Lista los recordatorios programados | RF-12 |
 | POST | `/api/recordatorios` | Crea un recordatorio con horario | RF-12 |
-| PATCH | `/api/recordatorios/:id/tomado` | Registra y confirma una toma | RF-12 |
+| PATCH | `/api/recordatorios/:id/tomado` | Registra una toma y descuenta la dosis del inventario | RF-12 |
 | GET | `/api/resumen/pdf` | Genera resumen descargable en PDF para la consulta médica | RF-13 |
 | DELETE | `/api/cuenta` | Ejercicio de Derecho al Olvido (borra cuenta y todos los datos) | RF-14 (LFPDPPP) |
 
@@ -43,9 +44,10 @@ Los errores tienen siempre la forma `{ "error": "mensaje en lenguaje llano" }`.
 - **Archivo curado:** [backend/src/data/interacciones.json](file:///c:/Users/naybe/Downloads/polypharmai-integrado/backend/src/data/interacciones.json)
 - **Criterio regulatorio:** Texto literal de fuentes oficiales (OpenFDA, Monografías FDA, Prospectos COFEPRIS), con sección y fecha de consulta. Sin calificaciones de severidad subjetivas para prevenir reclasificación como SaMD (Dispositivo Médico).
 
-### 3. Pipeline de Extracción con Gemini Flash
-- **Ruta:** `POST /api/recetas/extraer`
-- **JSON Schema:**
+### 3. Pipeline de Extracción y Control de Inventario con Gemini Flash
+- **Ruta de extracción:** `POST /api/recetas/extraer`
+- **Ruta de control de inventario IA:** `POST /api/botiquin/ia-inventario` (usa Function Calling de Gemini con `consultar_estado_inventario`, `registrar_surtido_pastillas` y `registrar_consumo_o_ajuste`)
+- **JSON Schema de extracción:**
 ```json
 {
   "medicamento": "Glucophage",
@@ -55,6 +57,11 @@ Los errores tienen siempre la forma `{ "error": "mensaje en lenguaje llano" }`.
   "dosis": "1 tableta",
   "frecuencia": "cada 12 horas",
   "duracion": "continuo",
+  "cantidad_total": 30,
+  "unidad_inventario": "tabletas",
+  "dosis_por_toma": 1,
+  "tomas_por_dia": 2,
+  "dias_tratamiento_estimados": 15,
   "confianza_lectura": "alta",
   "legibilidad": "alta"
 }

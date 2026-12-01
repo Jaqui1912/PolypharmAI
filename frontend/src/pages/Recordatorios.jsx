@@ -8,6 +8,7 @@ export default function Recordatorios() {
   const [meds, setMeds] = useState([])
   const [nuevo, setNuevo] = useState({ medicamento_id: '', hora: '08:00' })
   const [error, setError] = useState('')
+  const [avisoInv, setAvisoInv] = useState('')
 
   const cargar = () => Promise.all([api('/api/recordatorios'), api('/api/botiquin')])
     .then(([r, b]) => { setRecs(r.recordatorios); setMeds(b.medicamentos) })
@@ -19,7 +20,18 @@ export default function Recordatorios() {
     try { await api('/api/recordatorios', { method: 'POST', body: nuevo }); cargar() } catch (err) { setError(err.message) }
   }
   async function tomar(id) {
-    try { await api(`/api/recordatorios/${id}/tomado`, { method: 'PATCH' }); cargar() } catch (err) { setError(err.message) }
+    setError(''); setAvisoInv('')
+    try {
+      const r = await api(`/api/recordatorios/${id}/tomado`, { method: 'PATCH' })
+      if (r.inventario_actualizado && r.inventario_actualizado.cantidad_restante !== null) {
+        const inv = r.inventario_actualizado
+        setAvisoInv(
+          `Toma descontada del inventario: quedan ${inv.cantidad_restante} ${inv.unidad_inventario}` +
+          (inv.dias_restantes !== null ? ` (~${inv.dias_restantes} días)` : '') + '.',
+        )
+      }
+      cargar()
+    } catch (err) { setError(err.message) }
   }
 
   return (
@@ -27,6 +39,7 @@ export default function Recordatorios() {
       <h2>Tomas de hoy</h2>
       <p className="sutil">Recordatorios de práctica: la app aún no envía notificaciones.</p>
       <MensajeError error={error} />
+      {avisoInv && <p className="advertencia">{avisoInv}</p>}
       {!recs.length && <p className="sutil">No tienes recordatorios.</p>}
       {recs.map((r) => (
         <article key={r.id} className="tarjeta fila-entre">

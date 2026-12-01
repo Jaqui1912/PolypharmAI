@@ -25,7 +25,7 @@
     },
     {
       "key": "medicamentoId",
-      "value": ""
+      "value": "sim-b1"
     },
     {
       "key": "recordatorioId",
@@ -172,7 +172,7 @@
         "url": "{{baseUrl}}/api/recetas/confirmar",
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"lectura_id\": \"{{lecturaId}}\",\n  \"tipo\": \"temporal\",\n  \"fecha_fin\": \"2026-12-01\",\n  \"medicamentos\": [\n    {\n      \"nombre\": \"Flanax\",\n      \"concentracion\": \"550 mg\",\n      \"dosis\": \"1 tableta\",\n      \"frecuencia\": \"cada 12 horas\",\n      \"duracion\": \"5 días\"\n    }\n  ]\n}"
+          "raw": "{\n  \"lectura_id\": \"{{lecturaId}}\",\n  \"tipo\": \"temporal\",\n  \"fecha_fin\": \"2026-12-01\",\n  \"medicamentos\": [\n    {\n      \"nombre\": \"Flanax\",\n      \"concentracion\": \"550 mg\",\n      \"dosis\": \"1 tableta\",\n      \"frecuencia\": \"cada 12 horas\",\n      \"duracion\": \"5 días\",\n      \"cantidad_total\": 20,\n      \"unidad_inventario\": \"tabletas\",\n      \"dosis_por_toma\": 1,\n      \"tomas_por_dia\": 2\n    }\n  ]\n}"
         }
       }
     },
@@ -193,7 +193,58 @@
       }
     },
     {
-      "name": "Editar medicamento (RF-08)",
+      "name": "Inventario IA - Consultar duración",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/botiquin/ia-inventario",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"instruccion\": \"¿Cuántas pastillas y dosis tengo disponibles y cuántos días durará cada tratamiento?\"\n}"
+        }
+      }
+    },
+    {
+      "name": "Inventario IA - Registrar surtido",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/botiquin/ia-inventario",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"instruccion\": \"Me surtieron 30 tabletas de Metformina\"\n}"
+        }
+      }
+    },
+    {
+      "name": "Inventario IA - Descontar toma",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/botiquin/ia-inventario",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"instruccion\": \"Me tomé 2 tabletas de Ibuprofeno\"\n}"
+        }
+      }
+    },
+    {
+      "name": "Editar medicamento / Resurtir o descontar (RF-08)",
       "request": {
         "method": "PATCH",
         "header": [
@@ -205,7 +256,7 @@
         "url": "{{baseUrl}}/api/botiquin/{{medicamentoId}}",
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"dosis\": \"1 tableta\",\n  \"frecuencia\": \"cada 24 horas\"\n}"
+          "raw": "{\n  \"sumar_unidades\": 30\n}"
         }
       }
     },
