@@ -8,9 +8,16 @@ const SesionContext = createContext(null)
 export function SesionProvider({ children }) {
   const [sesion, setSesion] = useState(undefined) // undefined = cargando
   const [perfil, setPerfil] = useState(null)
+  const [errorPerfil, setErrorPerfil] = useState('')
 
   const cargarPerfil = useCallback(async () => {
-    try { setPerfil(await api('/api/perfil')) } catch { setPerfil(null) }
+    setErrorPerfil('')
+    try {
+      setPerfil(await api('/api/perfil'))
+    } catch (err) {
+      setPerfil(null)
+      setErrorPerfil(err?.message || 'No se pudo conectar con el servidor. Si está iniciando, intenta de nuevo en unos segundos.')
+    }
   }, [])
 
   useEffect(() => {
@@ -21,13 +28,13 @@ export function SesionProvider({ children }) {
 
   useEffect(() => {
     if (sesion) cargarPerfil()
-    else setPerfil(null)
+    else { setPerfil(null); setErrorPerfil('') }
   }, [sesion, cargarPerfil])
 
   const salir = () => supabase.auth.signOut()
 
   return (
-    <SesionContext.Provider value={{ sesion, perfil, cargarPerfil, salir }}>
+    <SesionContext.Provider value={{ sesion, perfil, errorPerfil, cargarPerfil, salir }}>
       {children}
     </SesionContext.Provider>
   )

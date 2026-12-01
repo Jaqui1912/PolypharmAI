@@ -3,7 +3,7 @@ import { Router } from 'express';
 import multer from 'multer';
 import { leerReceta } from './gemini.js';
 import { normalizarLectura, obtenerPorId, vistaPublica } from '../catalogo/catalogo.js';
-import { aNumeroPositivo, calcularMetricasInventario } from '../botiquin/inventario.js';
+import { aNumeroPositivo, calcularHorariosSugeridos, calcularMetricasInventario } from '../botiquin/inventario.js';
 import { config } from '../../config.js';
 import { ErrorHttp, revisar } from '../../lib/errores.js';
 
@@ -128,6 +128,19 @@ rutasIngesta.post('/extraer', subir.single('imagen'), async (req, res) => {
 });
 
 const texto = (v, max = 200) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
+const HORA_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+function resolverHorariosMedicamento(m, inv, frecFinal) {
+  if (m.crear_recordatorios === false) return [];
+  if (Array.isArray(m.horarios) && m.horarios.length) {
+    return [...new Set(m.horarios.filter((h) => typeof h === 'string' && HORA_RE.test(h.trim())).map((h) => h.trim()))];
+  }
+  return calcularHorariosSugeridos({
+    tomas_por_dia: inv.tomas_por_dia,
+    frecuencia: frecFinal ?? '',
+    hora_inicio: typeof m.hora_inicio === 'string' && HORA_RE.test(m.hora_inicio) ? m.hora_inicio : '08:00',
+  });
+}
 
 function construirCamposInventario(m, formaFarmaceutica, dosis, frecuencia, duracion) {
   const cantidadInicial = aNumeroPositivo(m.cantidad_inicial ?? m.cantidad_total);
@@ -169,6 +182,7 @@ rutasIngesta.post('/confirmar', async (req, res) => {
   if (!Array.isArray(medicamentos) || !medicamentos.length) throw new ErrorHttp(400, 'No hay medicamentos para guardar.');
 
   if (!req.db || req.token === 'simulacion' || req.token === 'demo') {
+    const recordatorios_creados = [];
     const guardados = medicamentos.map((m, idx) => {
       const leido = {
         nombre: texto(m.nombre),
@@ -186,8 +200,19 @@ rutasIngesta.post('/confirmar', async (req, res) => {
       const frecFinal = texto(m.frecuencia) || null;
       const durFinal = texto(m.duracion) || null;
       const inv = construirCamposInventario(m, formaFinal, dosisFinal, frecFinal, durFinal);
+      const medId = `sim-med-${idx + 1}`;
+      const horarios = resolverHorariosMedicamento(m, inv, frecFinal);
+      for (const hora of horarios) {
+        recordatorios_creados.push({
+          id: `sim-rec-${idx + 1}-${hora.replace(':', '')}`,
+          medicamento_id: medId,
+          hora,
+          dias_semana: [1, 2, 3, 4, 5, 6, 7],
+          activo: true,
+        });
+      }
       return {
-        id: `sim-med-${idx + 1}`,
+        id: medId,
         user_id: req.usuario.id,
         lectura_id,
         tipo,
@@ -213,7 +238,7 @@ rutasIngesta.post('/confirmar', async (req, res) => {
       };
     });
 
-    return res.status(201).json({ guardados, modo: 'simulacion' });
+    return res.status(201).json({ guardados, recordatorios_creados, modo: 'simulacion' });
   }
 
   const lectura = revisar(
@@ -222,6 +247,7 @@ rutasIngesta.post('/confirmar', async (req, res) => {
   if (!lectura) throw new ErrorHttp(404, 'No se encontró la lectura.');
   if (lectura.confirmada) throw new ErrorHttp(409, 'Esta receta ya se había guardado.');
 
+  const horariosPorFila = [];
   const filas = medicamentos.map((m) => {
     const leido = {
       nombre: texto(m.nombre), concentracion: texto(m.concentracion), forma_farmaceutica: texto(m.forma_farmaceutica),
@@ -238,6 +264,7 @@ rutasIngesta.post('/confirmar', async (req, res) => {
     const frecFinal = texto(m.frecuencia) || null;
     const durFinal = texto(m.duracion) || null;
     const inv = construirCamposInventario(m, formaFinal, dosisFinal, frecFinal, durFinal);
+    horariosPorFila.push(resolverHorariosMedicamento(m, inv, frecFinal));
     return {
       user_id: req.usuario.id,
       lectura_id,
@@ -268,6 +295,29 @@ rutasIngesta.post('/confirmar', async (req, res) => {
     'No se pudieron guardar los medicamentos.',
   );
 
+  // Crear recordatorios automáticamente según la frecuencia de la receta confirmada
+  const filasRecordatorios = [];
+  guardados.forEach((med, idx) => {
+    const horarios = horariosPorFila[idx] ?? [];
+    for (const hora of horarios) {
+      filasRecordatorios.push({
+        user_id: req.usuario.id,
+        medicamento_id: med.id,
+        hora,
+      });
+    }
+  });
+
+  let recordatorios_creados = [];
+  if (filasRecordatorios.length) {
+    const respRec = await req.db.from('recordatorios').insert(filasRecordatorios).select();
+    if (respRec.error) {
+      console.error('[confirmar] no se pudieron crear los recordatorios automáticos:', respRec.error.message);
+    } else if (Array.isArray(respRec.data)) {
+      recordatorios_creados = respRec.data;
+    }
+  }
+
   // RNF-01: borrar la imagen en cuanto se confirma
   if (lectura.imagen_path) {
     const borrado = await req.db.storage.from(config.supabase.bucket).remove([lectura.imagen_path]);
@@ -275,7 +325,7 @@ rutasIngesta.post('/confirmar', async (req, res) => {
   }
   revisar(await req.db.from('lecturas').update({ imagen_path: null, confirmada: true }).eq('id', lectura_id));
 
-  res.status(201).json({ guardados });
+  res.status(201).json({ guardados, recordatorios_creados });
 });
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

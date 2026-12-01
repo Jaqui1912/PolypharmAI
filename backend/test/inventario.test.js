@@ -4,9 +4,11 @@ import {
   parsearDosisPorToma,
   parsearTomasPorDia,
   parsearDiasDuracion,
+  calcularHorariosSugeridos,
   calcularMetricasInventario,
   resumirInventarioParaIA,
 } from '../src/modules/botiquin/inventario.js';
+import { gestionarInventarioIA } from '../src/modules/ingesta/gemini.js';
 
 test('parsea dosis por toma en texto español', () => {
   assert.equal(parsearDosisPorToma('1 tableta'), 1);
@@ -97,4 +99,32 @@ test('resumirInventarioParaIA genera vista estructurada uniforme', () => {
   assert.equal(resumen[0].nombre, 'Metformina');
   assert.equal(resumen[0].dias_restantes, 5);
   assert.equal(resumen[0].dosis_restantes, 10);
+});
+
+test('calcularHorariosSugeridos genera horarios automáticos según frecuencia', () => {
+  assert.deepEqual(calcularHorariosSugeridos({ tomas_por_dia: 3, hora_inicio: '08:00' }), ['08:00', '16:00', '00:00']);
+  assert.deepEqual(calcularHorariosSugeridos({ tomas_por_dia: 2, hora_inicio: '07:30' }), ['07:30', '19:30']);
+  assert.deepEqual(calcularHorariosSugeridos({ frecuencia: 'antes de dormir' }), ['22:00']);
+  assert.deepEqual(calcularHorariosSugeridos({ frecuencia: 'por razón necesaria' }), []);
+});
+
+test('respaldo de IA multiplica "1 caja de 12 tabletas" correctamente', async () => {
+  const res = await gestionarInventarioIA({
+    medicamentos: [
+      {
+        id: 't1',
+        nombre_leido: 'Advil',
+        denominacion_generica: 'Ibuprofeno',
+        dosis: '1 tableta',
+        frecuencia: 'cada 8 horas',
+        cantidad_inicial: 12,
+        cantidad_restante: 12,
+      },
+    ],
+    instruccion: 'Compré 1 caja de 12 tabletas de Ibuprofeno',
+  });
+  const acc = res.acciones.find((a) => a.tipo === 'surtido');
+  assert.ok(acc, 'Debe registrar el surtido');
+  assert.equal(acc.cantidad_agregada, 12);
+  assert.equal(acc.cantidad_restante_nueva, 24);
 });

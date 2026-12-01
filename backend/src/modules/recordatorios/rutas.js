@@ -1,8 +1,9 @@
 import { Router } from 'express';
-import { calcularMetricasInventario, parsearDosisPorToma } from '../botiquin/inventario.js';
+import { calcularHorariosSugeridos, calcularMetricasInventario, parsearDosisPorToma } from '../botiquin/inventario.js';
 import { ErrorHttp, revisar } from '../../lib/errores.js';
 
 export const rutasRecordatorios = Router();
+const HORA_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
 
 // GET /api/recordatorios  (RF-12)
 rutasRecordatorios.get('/', async (req, res) => {
@@ -43,7 +44,7 @@ rutasRecordatorios.get('/', async (req, res) => {
   const hoy = new Date(); hoy.setHours(0, 0, 0, 0);
   const recordatorios = revisar(
     await req.db.from('recordatorios')
-      .select('id, hora, dias_semana, activo, medicamento:medicamentos(id, nombre_leido, denominacion_generica, dosis)')
+      .select('id, hora, dias_semana, activo, medicamento:medicamentos(id, nombre_leido, denominacion_generica, dosis, cantidad_restante, unidad_inventario, dias_estimados)')
       .eq('activo', true).order('hora'),
   );
   const tomasHoy = revisar(
@@ -133,4 +134,82 @@ rutasRecordatorios.patch('/:id/tomado', async (req, res) => {
   }
 
   res.status(201).json({ ...toma, inventario_actualizado: inventarioActualizado });
+});
+
+/**
+ * POST /api/recordatorios/sugerir
+ * Genera horarios automáticos a partir de la frecuencia de un medicamento ya guardado.
+ * { medicamento_id, hora_inicio?: "08:00", aplicar?: true }
+ */
+rutasRecordatorios.post('/sugerir', async (req, res) => {
+  const { medicamento_id, hora_inicio = '08:00', aplicar = true } = req.body ?? {};
+  if (!medicamento_id) throw new ErrorHttp(400, 'Elige un medicamento.');
+  if (!HORA_RE.test(hora_inicio)) throw new ErrorHttp(400, 'hora_inicio debe tener formato HH:MM.');
+
+  if (!req.db || req.token === 'simulacion' || req.token === 'demo') {
+    const horarios = calcularHorariosSugeridos({ tomas_por_dia: 2, hora_inicio });
+    return res.status(aplicar ? 201 : 200).json({
+      medicamento_id,
+      horarios_sugeridos: horarios,
+      creados: aplicar ? horarios.map((hora, i) => ({ id: `sim-rec-auto-${i + 1}`, medicamento_id, hora, activo: true })) : [],
+      modo: 'simulacion',
+    });
+  }
+
+  const med = revisar(
+    await req.db.from('medicamentos')
+      .select('id, nombre_leido, denominacion_generica, frecuencia, tomas_por_dia')
+      .eq('id', medicamento_id)
+      .maybeSingle(),
+  );
+  if (!med) throw new ErrorHttp(404, 'No se encontró el medicamento.');
+
+  const horarios = calcularHorariosSugeridos({
+    tomas_por_dia: med.tomas_por_dia,
+    frecuencia: med.frecuencia ?? '',
+    hora_inicio,
+  });
+  if (!horarios.length) {
+    throw new ErrorHttp(400, 'Este medicamento no tiene una frecuencia diaria definida. Agrega el horario manualmente.');
+  }
+
+  let creados = [];
+  if (aplicar) {
+    const existentesResp = revisar(
+      await req.db.from('recordatorios').select('hora').eq('medicamento_id', med.id).eq('activo', true),
+    );
+    const existentes = new Set(existentesResp.map((r) => r.hora.slice(0, 5)));
+    const nuevos = horarios
+      .filter((h) => !existentes.has(h))
+      .map((hora) => ({ user_id: req.usuario.id, medicamento_id: med.id, hora }));
+    if (nuevos.length) {
+      creados = revisar(
+        await req.db.from('recordatorios').insert(nuevos).select(),
+        'No se pudieron crear los recordatorios automáticos.',
+      );
+    }
+  }
+
+  res.status(aplicar ? 201 : 200).json({
+    medicamento_id: med.id,
+    horarios_sugeridos: horarios,
+    creados,
+  });
+});
+
+// DELETE /api/recordatorios/:id  -> desactiva un recordatorio
+rutasRecordatorios.delete('/:id', async (req, res) => {
+  if (!req.db || req.token === 'simulacion' || req.token === 'demo') {
+    return res.json({ ok: true, id: req.params.id, modo: 'simulacion' });
+  }
+  const fila = revisar(
+    await req.db.from('recordatorios')
+      .update({ activo: false })
+      .eq('id', req.params.id)
+      .select('id')
+      .maybeSingle(),
+    'No se pudo quitar el recordatorio.',
+  );
+  if (!fila) throw new ErrorHttp(404, 'No se encontró el recordatorio.');
+  res.json({ ok: true, id: fila.id });
 });

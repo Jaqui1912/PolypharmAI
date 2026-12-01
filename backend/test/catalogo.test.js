@@ -76,6 +76,19 @@ test('combinaciones: Buscapina Compositum no se confunde con Buscapina', () => {
   assert.equal(simple.catalogo_id, 'butilhioscina');
 });
 
+test('combinaciones fuera de catálogo no se confunden con otra combinación que comparte un componente', () => {
+  const r = normalizarLectura({
+    nombre: 'azilsartán / hidroclorotiazida 40 mg + 12.5 mg',
+    concentracion: '40 mg / 12.5 mg',
+    legibilidad: 'alta',
+  });
+  assert.equal(r.semaforo, 'rojo');
+  assert.equal(r.verificado, false);
+  assert.equal(r.catalogo_id, null);
+  assert.equal(r.denominacion_generica, null);
+  assert.deepEqual(r.principios_activos, []);
+});
+
 test('búsqueda manual en el catálogo', () => {
   const r = buscar('metamizol');
   assert.ok(r.some((m) => m.catalogo_id === 'metamizol'));

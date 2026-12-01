@@ -73,9 +73,19 @@ blockquote { margin: .5rem 0; padding: .5rem .8rem; background: var(--fondo); bo
 .caja-aviso { background: var(--fondo); border-radius: 8px; padding: .5rem .9rem; font-size: .92rem; margin: .5rem 0; }
 .caja-aviso ul { padding-left: 1.1rem; margin: .3rem 0; }
 .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
-.inventario-resumen { background: var(--verde-claro); color: var(--verde); border-radius: 8px; padding: .5rem .75rem; margin: .5rem 0; font-size: .9rem; }
-.inventario-alerta { background: var(--amarillo-claro); color: var(--amarillo); border-radius: 8px; padding: .5rem .75rem; margin: .5rem 0; font-size: .9rem; }
+.resumen-botiquin { display: grid; grid-template-columns: repeat(3, 1fr); gap: .5rem; margin: .5rem 0 .75rem; }
+.resumen-kpi { background: var(--tarjeta); border: 1px solid var(--borde); border-radius: 10px; padding: .6rem .5rem; text-align: center; }
+.resumen-kpi strong { display: block; font-size: 1.25rem; color: var(--verde); line-height: 1.2; }
+.resumen-kpi.alerta-kpi strong { color: var(--amarillo); }
+.resumen-kpi span { font-size: .78rem; color: var(--sutil); }
+.inventario-resumen { background: var(--verde-claro); color: var(--verde); border-radius: 8px; padding: .6rem .8rem; margin: .5rem 0; font-size: .9rem; }
+.inventario-alerta { background: var(--amarillo-claro); color: var(--amarillo); border-radius: 8px; padding: .6rem .8rem; margin: .5rem 0; font-size: .9rem; }
 .inventario-alerta.rojo { background: var(--rojo-claro); color: var(--rojo); }
+.barra-stock { height: 8px; background: rgba(0, 0, 0, .1); border-radius: 999px; overflow: hidden; margin: .4rem 0; }
+.barra-stock-relleno { height: 100%; background: currentColor; border-radius: 999px; transition: width .2s ease; }
+.panel-surtir { background: var(--fondo); border: 1px solid var(--borde); border-radius: 10px; padding: .7rem .8rem; margin: .5rem 0; }
+.chips-ia { display: flex; flex-wrap: wrap; gap: .4rem; margin: .5rem 0; }
+.chip-ia { min-height: auto; padding: .35rem .7rem; font-size: .85rem; font-weight: 500; border-radius: 999px; background: var(--fondo); }
 .ia-respuesta { background: var(--fondo); border-left: 4px solid var(--verde); border-radius: 8px; padding: .6rem .9rem; margin-top: .75rem; font-size: .94rem; }
 
 /* Pantalla de cotejo (RF-06): imagen arriba en celular, lado a lado en pantallas anchas */

@@ -18,6 +18,24 @@ function estimarDias(item) {
   return { dosisTotales, dias: Math.floor(cant / (dosis * tomas)) }
 }
 
+function calcularHorariosVista(tomasPorDia, horaInicio = '08:00', frecuencia = '') {
+  const tomas = Number(tomasPorDia)
+  if (!Number.isFinite(tomas) || tomas <= 0) return []
+  if (tomas === 1 && /noche|dormir|acostarse|cena/i.test(frecuencia)) return ['22:00']
+  const base = /^([01]\d|2[0-3]):[0-5]\d$/.test(horaInicio) ? horaInicio : '08:00'
+  if (tomas <= 1) return [base]
+  const [h0, m0] = base.split(':').map(Number)
+  const cantidad = Math.min(8, Math.max(1, Math.round(tomas)))
+  const paso = Math.round((24 * 60) / cantidad)
+  const inicio = h0 * 60 + m0
+  const lista = []
+  for (let i = 0; i < cantidad; i++) {
+    const t = (inicio + i * paso) % (24 * 60)
+    lista.push(`${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`)
+  }
+  return [...new Set(lista)]
+}
+
 /** RF-03 a RF-07 y RF-10: foto -> lectura -> pantalla de cotejo -> confirmar. */
 export default function Escanear() {
   const navegar = useNavigate()
@@ -37,16 +55,22 @@ export default function Escanear() {
     try {
       const r = await api('/api/recetas/leer', { method: 'POST', body: datos })
       setLectura(r)
-      setItems(r.medicamentos.map((m) => ({
-        ...m.leido,
-        ...pick(m),
-        cantidad_total: m.leido?.cantidad_total ?? '',
-        unidad_inventario: m.leido?.unidad_inventario ?? 'tabletas',
-        dosis_por_toma: m.leido?.dosis_por_toma ?? 1,
-        tomas_por_dia: m.leido?.tomas_por_dia ?? '',
-        busqueda: '',
-        resultados: [],
-      })))
+      setItems(r.medicamentos.map((m) => {
+        const horariosInit = m.leido?.horarios_sugeridos ?? []
+        const tomasInit = m.leido?.tomas_por_dia ?? ''
+        return {
+          ...m.leido,
+          ...pick(m),
+          cantidad_total: m.leido?.cantidad_total ?? '',
+          unidad_inventario: m.leido?.unidad_inventario ?? 'tabletas',
+          dosis_por_toma: m.leido?.dosis_por_toma ?? 1,
+          tomas_por_dia: tomasInit,
+          crear_recordatorios: horariosInit.length > 0 || Number(tomasInit) > 0,
+          hora_inicio: horariosInit[0] ?? '08:00',
+          busqueda: '',
+          resultados: [],
+        }
+      }))
       setEstado('cotejo')
     } catch (err) { setError(err.message); setEstado('inicio') }
   }
@@ -91,6 +115,11 @@ export default function Escanear() {
             unidad_inventario: m.unidad_inventario || undefined,
             dosis_por_toma: m.dosis_por_toma !== '' ? Number(m.dosis_por_toma) : undefined,
             tomas_por_dia: m.tomas_por_dia !== '' ? Number(m.tomas_por_dia) : undefined,
+            crear_recordatorios: m.crear_recordatorios,
+            hora_inicio: m.hora_inicio,
+            horarios: m.crear_recordatorios
+              ? calcularHorariosVista(m.tomas_por_dia, m.hora_inicio, m.frecuencia)
+              : [],
           })),
         },
       })
@@ -168,6 +197,34 @@ export default function Escanear() {
                       {est.dias !== null ? ` · Duración estimada: ~${est.dias} día(s)` : ''}.
                     </p>
                   )}
+                  <hr style={{ border: 0, borderTop: '1px solid var(--borde)', margin: '.6rem 0' }} />
+                  <label className="casilla">
+                    <input
+                      type="checkbox"
+                      checked={Boolean(m.crear_recordatorios)}
+                      onChange={(e) => cambiar(i, { crear_recordatorios: e.target.checked })}
+                    />
+                    <span><strong>⏰ Crear recordatorios automáticamente</strong> al guardar</span>
+                  </label>
+                  {m.crear_recordatorios && (() => {
+                    const horarios = calcularHorariosVista(m.tomas_por_dia, m.hora_inicio, m.frecuencia)
+                    return (
+                      <>
+                        <label>Hora de tu primera toma
+                          <input
+                            type="time"
+                            value={m.hora_inicio ?? '08:00'}
+                            onChange={(e) => cambiar(i, { hora_inicio: e.target.value })}
+                          />
+                        </label>
+                        {horarios.length ? (
+                          <p className="sutil">Se crearán recordatorios a las: <strong>{horarios.join(' · ')}</strong></p>
+                        ) : (
+                          <p className="sutil">Indica cuántas &quot;Tomas al día&quot; tiene (ej. 2 o 3) para generar los horarios.</p>
+                        )}
+                      </>
+                    )
+                  })()}
                 </div>
                 {m.semaforo !== 'verde' && (
                   <div className="buscador">

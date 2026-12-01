@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { GoogleGenAI, Type } from '@google/genai';
 import { config } from '../../config.js';
 import { normalizarTexto } from '../../lib/texto.js';
-import { calcularMetricasInventario, resumirInventarioParaIA } from '../botiquin/inventario.js';
+import { calcularHorariosSugeridos, calcularMetricasInventario, resumirInventarioParaIA } from '../botiquin/inventario.js';
 
 /*
  * Lectura de recetas y control de inventario asistido por Gemini Flash (RF-03, RF-04).
@@ -144,6 +144,10 @@ function formatearSalida(lista = []) {
       dosis_por_toma: metricas.dosis_por_toma,
       tomas_por_dia: metricas.tomas_por_dia,
       dias_tratamiento_estimados: metricas.dias_tratamiento_total ?? (Number(m.dias_tratamiento_estimados) > 0 ? Number(m.dias_tratamiento_estimados) : null),
+      horarios_sugeridos: calcularHorariosSugeridos({
+        tomas_por_dia: metricas.tomas_por_dia,
+        frecuencia: m.frecuencia || '',
+      }),
       inventario: metricas,
       confianza_lectura: m.confianza_lectura || m.legibilidad || 'media',
       legibilidad: m.legibilidad || m.confianza_lectura || 'media',
@@ -346,8 +350,11 @@ function ejecutarRespaldoInventarioIA(estado, instruccion = '') {
       const n2 = normalizarTexto(m.nombre_receta ?? '');
       return (n1 && texto.includes(n1)) || (n2 && texto.includes(n2));
     });
+    const cajasMatch = texto.match(/(\d+(?:[.,]\d+)?)\s*cajas?\s*(?:de|con)\s*(\d+(?:[.,]\d+)?)/);
     const numMatch = texto.match(/(\d+(?:[.,]\d+)?)/);
-    const cantidad = numMatch ? Number(numMatch[1].replace(',', '.')) : null;
+    const cantidad = cajasMatch
+      ? Number(cajasMatch[1].replace(',', '.')) * Number(cajasMatch[2].replace(',', '.'))
+      : (numMatch ? Number(numMatch[1].replace(',', '.')) : null);
 
     if (medEncontrado && cantidad !== null) {
       if (/surt|agreg|compr|entreg|recib|sum|caja|aniad/.test(texto)) {

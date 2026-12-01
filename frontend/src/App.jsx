@@ -11,9 +11,20 @@ import Recordatorios from './pages/Recordatorios'
 import Perfil from './pages/Perfil'
 
 function Rutas() {
-  const { sesion, perfil } = useSesion()
+  const { sesion, perfil, errorPerfil, cargarPerfil, salir } = useSesion()
   if (sesion === undefined) return <p className="pantalla-centrada">Cargando…</p>
   if (!sesion) return <Entrar />
+  if (errorPerfil) {
+    return (
+      <div className="pantalla-centrada">
+        <h2>No se pudo cargar tu perfil</h2>
+        <p className="error" role="alert">{errorPerfil}</p>
+        <p className="sutil">Si el servidor acaba de despertar en Render, espera unos segundos y vuelve a intentar.</p>
+        <button className="primario ancho" onClick={cargarPerfil}>Reintentar</button>
+        <button className="enlace" onClick={salir}>Cerrar sesión</button>
+      </div>
+    )
+  }
   if (!perfil) return <p className="pantalla-centrada">Cargando tu perfil…</p>
   if (!perfil.registro_completo) return <CompletarRegistro />
 

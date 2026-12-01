@@ -133,6 +133,47 @@ function sumarDiasIso(dias) {
   return fecha.toISOString().slice(0, 10);
 }
 
+const HORA_HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+/**
+ * Calcula horarios sugeridos (HH:MM) a partir de tomas_por_dia y frecuencia en texto.
+ * Si la frecuencia es "por razón necesaria" (0 tomas/día) o no se puede inferir, devuelve [].
+ */
+export function calcularHorariosSugeridos({ tomas_por_dia, frecuencia = '', hora_inicio = '08:00' } = {}) {
+  const f = normalizarTexto(frecuencia);
+  const tomasExplicitas = aNumeroPositivo(tomas_por_dia);
+  const tomas = tomasExplicitas !== null && tomasExplicitas > 0
+    ? tomasExplicitas
+    : parsearTomasPorDia(frecuencia);
+
+  if (!tomas || tomas <= 0) return [];
+
+  if (tomas === 1 && /noche|dormir|acostarse|cena/.test(f)) {
+    return ['22:00'];
+  }
+
+  const base = HORA_HHMM.test(hora_inicio) ? hora_inicio : '08:00';
+  const [h0, m0] = base.split(':').map(Number);
+
+  if (tomas <= 1) {
+    return [base];
+  }
+
+  const cantidad = Math.min(8, Math.max(1, Math.round(tomas)));
+  const pasoMinutos = Math.round((24 * 60) / cantidad);
+  const inicioMinutos = h0 * 60 + m0;
+  const horarios = [];
+
+  for (let i = 0; i < cantidad; i++) {
+    const total = (inicioMinutos + i * pasoMinutos) % (24 * 60);
+    const hh = String(Math.floor(total / 60)).padStart(2, '0');
+    const mm = String(total % 60).padStart(2, '0');
+    horarios.push(`${hh}:${mm}`);
+  }
+
+  return [...new Set(horarios)];
+}
+
 /**
  * Calcula las métricas completas de inventario y duración de tratamiento para un medicamento.
  */

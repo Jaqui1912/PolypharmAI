@@ -59,23 +59,60 @@ export function buscar(q, limite = 10) {
     .map(([med]) => vistaPublica(med));
 }
 
+/** Detecta si la frase de la receta combina 2 o más principios activos (ej. "azilsartán / hidroclorotiazida"). */
+function esTextoCombinado(textoOriginal = '') {
+  return /[a-záéíóúñ]\s*[\/+]\s*[a-záéíóúñ]/i.test(textoOriginal);
+}
+
 /** Busca el nombre leído completo dentro de la frase ("Tempra 500 mg tabletas" -> "tempra"). */
 function coincidenciaExacta(nombreLeido) {
+  const combinado = esTextoCombinado(nombreLeido);
   const texto = ` ${normalizarTexto(nombreLeido)} `;
   for (const nombre of nombresOrdenados) {
-    if (texto.includes(` ${nombre} `)) return indice.get(nombre);
+    if (!texto.includes(` ${nombre} `)) continue;
+    const regs = indice.get(nombre);
+    // Si la receta indica explícitamente una combinación de 2 sustancias (A / B),
+    // no aceptamos una coincidencia de un solo principio activo.
+    if (combinado) {
+      const soloCombos = regs.filter((m) => (m.principios_activos?.length ?? 0) > 1);
+      if (soloCombos.length) return soloCombos;
+      continue;
+    }
+    return regs;
   }
   return null;
 }
 
 function coincidenciaAproximada(nombreLeido) {
+  const combinado = esTextoCombinado(nombreLeido);
   const texto = normalizarTexto(nombreLeido);
-  const primeraPalabra = texto.split(' ')[0];
+  const palabrasTexto = texto.split(' ').filter(Boolean);
+  const primeraPalabra = palabrasTexto[0] ?? '';
   let mejor = { med: null, puntaje: 0, nombre: '' };
+
   for (const nombre of nombresOrdenados) {
-    const fragmento = texto.split(' ').slice(0, nombre.split(' ').length).join(' ');
-    const p = Math.max(similitud(fragmento, nombre), similitud(primeraPalabra, nombre));
-    if (p > mejor.puntaje) mejor = { med: indice.get(nombre)[0], puntaje: p, nombre };
+    const palabrasNombre = nombre.split(' ').filter(Boolean);
+    const candidato = indice.get(nombre)[0];
+    if (combinado && (candidato.principios_activos?.length ?? 0) <= 1) continue;
+
+    const palabrasFrag = palabrasTexto.slice(0, palabrasNombre.length);
+    const fragmento = palabrasFrag.join(' ');
+    let p = similitud(fragmento, nombre);
+
+    // En nombres de varias palabras (ej. combinaciones como "telmisartan hidroclorotiazida"),
+    // cada palabra clave debe parecerse de verdad para evitar falsos positivos por una palabra larga compartida.
+    if (palabrasNombre.length > 1) {
+      if (palabrasFrag.length < palabrasNombre.length) continue;
+      const cadaPalabraCoincide = palabrasNombre.every((pal, i) => {
+        if (pal.length < 4) return similitud(palabrasFrag[i], pal) >= 0.6;
+        return similitud(palabrasFrag[i], pal) >= 0.75;
+      });
+      if (!cadaPalabraCoincide) continue;
+    } else if (!combinado) {
+      p = Math.max(p, similitud(primeraPalabra, nombre));
+    }
+
+    if (p > mejor.puntaje) mejor = { med: candidato, puntaje: p, nombre };
   }
   return mejor.puntaje >= UMBRAL_APROXIMADO ? mejor : null;
 }
